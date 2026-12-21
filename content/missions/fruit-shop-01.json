@@ -1,0 +1,94 @@
+{
+  "schema_version": 1,
+  "id": "fruit-shop-01",
+  "world": 1,
+  "order": 1,
+  "location": "fruit_shop",
+  "npc": "bear_shopkeeper",
+  "title_he": "קונים תפוח",
+  "icon": "🍎",
+  "reward": { "coins": 10, "collectible": { "id": "golden_apple", "icon": "🍎", "name_he": "תפוח זהב" } },
+  "turns": [
+    {
+      "id": "greet",
+      "npc_line": "Hello! Welcome to my shop!",
+      "goal_he": "להגיד שלום לדוב",
+      "goal_icon": "👋",
+      "accept": {
+        "any_of": [["hello"], ["hi"], ["hey"], ["good", "morning"]],
+        "none_of": ["goodbye", "bye"],
+        "examples": ["Hello!", "Hi, good morning!"]
+      },
+      "target_words": ["hello"],
+      "phrase_hints": ["hello", "hi", "good morning"],
+      "hints": {
+        "he": "אפשר להגיד שלום באנגלית",
+        "model_sentence": "Hello!",
+        "choices": ["Hello!", "Goodbye!", "Thank you!"]
+      },
+      "on_success": { "animation": "bear_wave" }
+    },
+    {
+      "id": "ask_item",
+      "npc_line": "What would you like?",
+      "goal_he": "לבקש תפוח",
+      "goal_icon": "🍎",
+      "accept": {
+        "any_of": [["apple"]],
+        "none_of": ["dont", "no", "not"],
+        "bonus": ["please"],
+        "aliases": { "apple": ["april", "appel"] },
+        "examples": ["Apple.", "I want an apple.", "Can I have an apple, please?"]
+      },
+      "target_words": ["apple"],
+      "phrase_hints": ["apple", "an apple", "I want an apple", "can I have an apple please"],
+      "hints": {
+        "he": "תפוח באנגלית מתחיל בצליל אֶ",
+        "model_sentence": "An apple, please.",
+        "choices": ["An apple, please.", "A banana, please.", "Good morning!"]
+      },
+      "on_success": { "animation": "bear_happy" }
+    },
+    {
+      "id": "choose_color",
+      "npc_line": "Red or green?",
+      "goal_he": "לבקש תפוח אדום",
+      "goal_icon": "🔴",
+      "accept": {
+        "any_of": [["red"]],
+        "none_of": ["green", "dont", "no", "not"],
+        "bonus": ["please"],
+        "aliases": { "red": ["read", "rad"] },
+        "examples": ["Red.", "A red apple, please."]
+      },
+      "target_words": ["red"],
+      "phrase_hints": ["red", "a red apple", "red please"],
+      "hints": {
+        "he": "אדום באנגלית מתחיל בצליל רֶ",
+        "model_sentence": "Red, please.",
+        "choices": ["Red, please.", "Green, please.", "Hello!"]
+      },
+      "on_success": { "animation": "apple_to_basket" }
+    },
+    {
+      "id": "thank",
+      "npc_line": "Here is your red apple!",
+      "goal_he": "להגיד תודה",
+      "goal_icon": "🎁",
+      "accept": {
+        "any_of": [["thank"], ["thanks"]],
+        "none_of": ["no"],
+        "aliases": { "thank": ["tank"], "thanks": ["tanks"] },
+        "examples": ["Thank you!", "Thanks!"]
+      },
+      "target_words": ["thank"],
+      "phrase_hints": ["thank you", "thanks"],
+      "hints": {
+        "he": "קיבלנו תפוח. עכשיו אומרים תודה באנגלית",
+        "model_sentence": "Thank you!",
+        "choices": ["Thank you!", "Hello!", "An apple."]
+      },
+      "on_success": { "animation": "bear_wave", "npc_reply": "You're welcome! Goodbye!" }
+    }
+  ]
+}

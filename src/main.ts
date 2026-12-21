@@ -1,0 +1,101 @@
+import './style.css';
+import { AudioManager } from './audio/audioManager';
+import { systemClip, titleClip } from './core/audioClips';
+import { missionSchema, type Mission } from './core/schema';
+import { MissionSession } from './game/missionSession';
+import { createStage } from './scene/stage';
+import { createRecognizer } from './speech/createRecognizer';
+import { AttemptLog } from './storage/attemptLog';
+import { ProgressStore } from './storage/progressStore';
+import { missionMap } from './ui/missionMap';
+import { askMicrophoneConsent, openParentGate } from './ui/parentGate';
+import { parentScreen } from './ui/parentScreen';
+import { rewardScreen } from './ui/rewardScreen';
+
+/*
+ * Address options, for development and testing:
+ *   ?stt=azure|web|mock   which speech recognizer to use
+ *   ?silent               no sound
+ *   ?fps                  show the frame rate
+ */
+const params = new URLSearchParams(location.search);
+const app = document.querySelector<HTMLElement>('#app')!;
+const canvas = document.querySelector<HTMLCanvasElement>('#scene')!;
+
+const missions = Object.values(import.meta.glob('/content/missions/*.json', { eager: true, import: 'default' }))
+  .map((raw) => missionSchema.parse(raw))
+  .sort((a, b) => a.world - b.world || a.order - b.order);
+
+const audio = new AudioManager(params.has('silent'));
+const recognizer = createRecognizer(params.get('stt'), import.meta.env.VITE_TOKEN_URL as string | undefined);
+const store = new ProgressStore(localStorage);
+const log = new AttemptLog();
+const stageReady = createStage(canvas, params.has('fps'));
+/** The parent chose to play without the microphone. Asked again on the next visit. */
+let microphoneDeclined = false;
+
+function show(screen: HTMLElement): void {
+  app.replaceChildren(screen);
+}
+
+function showMap(): void {
+  const read = (clip: ReturnType<typeof systemClip>) => {
+    audio.unlock();
+    void audio.play(clip);
+  };
+  show(
+    missionMap({
+      missions,
+      store,
+      onPlay: (mission) => void playMission(mission),
+      onReadTitle: (mission) => read(titleClip(mission)),
+      onReadHeading: () => read(systemClip('choose_mission')),
+      onParents: () => void showParents(),
+    }),
+  );
+}
+
+async function microphoneAllowed(): Promise<boolean> {
+  if (recognizer.engine === 'none' || microphoneDeclined) return false;
+  if (store.progress.consent?.engine === recognizer.engine) return true;
+  if (await askMicrophoneConsent(recognizer.engine)) {
+    store.setConsent(recognizer.engine);
+    return true;
+  }
+  microphoneDeclined = true;
+  return false;
+}
+
+async function playMission(mission: Mission): Promise<void> {
+  audio.unlock();
+  audio.stop();
+  const speechEnabled = await microphoneAllowed();
+  const session = new MissionSession(mission, { audio, recognizer, stage: await stageReady, store, log }, speechEnabled);
+  show(session.screen.element);
+  try {
+    const result = await session.play();
+    if (!result) return showMap();
+    store.completeMission(mission, result);
+    audio.effect('coin');
+    void audio.play(systemClip('mission_done'));
+    show(
+      rewardScreen(mission, result, () => {
+        audio.stop();
+        showMap();
+      }),
+    );
+  } catch (error) {
+    console.error('The mission stopped unexpectedly', error);
+    showMap();
+  }
+}
+
+async function showParents(): Promise<void> {
+  audio.stop();
+  if (!(await openParentGate())) return;
+  // Opening the parent area is the way back to the microphone question after declining it.
+  microphoneDeclined = false;
+  show(await parentScreen({ missions, store, log, engine: recognizer.engine, onClose: showMap }));
+}
+
+showMap();

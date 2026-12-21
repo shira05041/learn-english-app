@@ -1,0 +1,94 @@
+{
+  "schema_version": 1,
+  "id": "fruit-shop-03",
+  "world": 1,
+  "order": 3,
+  "location": "fruit_shop",
+  "npc": "bear_shopkeeper",
+  "title_he": "מכינים סלט פירות",
+  "icon": "🥗",
+  "reward": { "coins": 15, "collectible": { "id": "salad_bowl", "icon": "🥗", "name_he": "קערת סלט" } },
+  "turns": [
+    {
+      "id": "tell_plan",
+      "npc_line": "Hello again! What are you making today?",
+      "goal_he": "לספר שמכינים סלט פירות",
+      "goal_icon": "🥗",
+      "accept": {
+        "any_of": [["salad"]],
+        "none_of": ["dont", "no", "not"],
+        "aliases": { "salad": ["salat", "solid"] },
+        "examples": ["Fruit salad.", "I'm making a fruit salad!"]
+      },
+      "target_words": ["fruit", "salad"],
+      "phrase_hints": ["fruit salad", "a fruit salad", "I'm making a fruit salad"],
+      "hints": {
+        "he": "קודם אומרים פרי, ואחר כך סלט, שנשמע כמעט כמו בעברית",
+        "model_sentence": "A fruit salad!",
+        "choices": ["A fruit salad!", "Goodbye!", "Three bananas."]
+      },
+      "on_success": { "animation": "bear_happy" }
+    },
+    {
+      "id": "ask_two_items",
+      "npc_line": "Yummy! What do you need?",
+      "goal_he": "לבקש תפוז וענבים",
+      "goal_icon": "🍊🍇",
+      "accept": {
+        "any_of": [["orange", "grapes"]],
+        "none_of": ["dont", "no", "not"],
+        "bonus": ["please"],
+        "aliases": { "grapes": ["grape", "crepes", "grips"] },
+        "examples": ["Orange and grapes.", "I need an orange and grapes, please."]
+      },
+      "target_words": ["orange", "grapes"],
+      "phrase_hints": ["orange", "grapes", "an orange and grapes", "I need an orange and grapes"],
+      "hints": {
+        "he": "צריך להגיד את שני הפירות במשפט אחד",
+        "model_sentence": "An orange and grapes, please.",
+        "choices": ["An orange and grapes, please.", "An apple, please.", "A banana, please."]
+      },
+      "on_success": { "animation": ["orange_to_basket", "grapes_to_basket"] }
+    },
+    {
+      "id": "ask_price",
+      "npc_line": "Here you are! Anything else?",
+      "goal_he": "לשאול כמה זה עולה",
+      "goal_icon": "💰",
+      "accept": {
+        "any_of": [["how", "much"], ["price"], ["cost"]],
+        "aliases": { "much": ["match", "march"] },
+        "examples": ["How much?", "How much is it?", "What is the price?"]
+      },
+      "target_words": ["how", "much"],
+      "phrase_hints": ["how much", "how much is it", "how much does it cost"],
+      "hints": {
+        "he": "השאלה מתחילה במילה הַאוּ",
+        "model_sentence": "How much is it?",
+        "choices": ["How much is it?", "How are you?", "Thank you!"]
+      },
+      "on_success": { "animation": "bear_happy" }
+    },
+    {
+      "id": "pay",
+      "npc_line": "Five coins, please.",
+      "goal_he": "לתת את המטבעות ולהגיד: הנה, בבקשה",
+      "goal_icon": "🪙",
+      "accept": {
+        "any_of": [["here"]],
+        "none_of": ["no", "not"],
+        "bonus": ["thank", "thanks"],
+        "aliases": { "here": ["hear", "hair"] },
+        "examples": ["Here you are.", "Here you go!", "Here are five coins."]
+      },
+      "target_words": ["here"],
+      "phrase_hints": ["here you are", "here you go", "five coins"],
+      "hints": {
+        "he": "הדוב אמר את זה קודם, כשהוא נתן לנו את הפירות",
+        "model_sentence": "Here you are.",
+        "choices": ["Here you are.", "How much is it?", "Good morning!"]
+      },
+      "on_success": { "animation": "coins_to_bear", "npc_reply": "Thank you! Enjoy your fruit salad!" }
+    }
+  ]
+}

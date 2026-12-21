@@ -1,0 +1,97 @@
+{
+  "schema_version": 1,
+  "id": "fruit-shop-02",
+  "world": 1,
+  "order": 2,
+  "location": "fruit_shop",
+  "npc": "bear_shopkeeper",
+  "title_he": "קונים בננות",
+  "icon": "🍌",
+  "reward": { "coins": 10, "collectible": { "id": "happy_banana", "icon": "🍌", "name_he": "בננה שמחה" } },
+  "turns": [
+    {
+      "id": "how_are_you",
+      "npc_line": "Good morning! How are you?",
+      "goal_he": "לענות שהכול טוב",
+      "goal_icon": "😊",
+      "accept": {
+        "any_of": [["fine"], ["good"], ["great"], ["okay"], ["ok"], ["happy"], ["well"]],
+        "none_of": ["not", "bad", "goodbye", "bye"],
+        "bonus": ["thank", "thanks"],
+        "aliases": { "fine": ["find", "five"] },
+        "examples": ["Fine.", "I'm fine, thank you!", "I am good."]
+      },
+      "target_words": ["fine"],
+      "phrase_hints": ["I'm fine", "fine thank you", "I'm good", "great"],
+      "hints": {
+        "he": "אפשר להגיד באנגלית: אני בסדר, תודה",
+        "model_sentence": "I'm fine, thank you!",
+        "choices": ["I'm fine, thank you!", "Three bananas.", "Goodbye!"]
+      },
+      "on_success": { "animation": "bear_happy" }
+    },
+    {
+      "id": "ask_item",
+      "npc_line": "What would you like today?",
+      "goal_he": "לבקש בננות",
+      "goal_icon": "🍌",
+      "accept": {
+        "any_of": [["banana"]],
+        "none_of": ["dont", "no", "not"],
+        "bonus": ["please"],
+        "aliases": { "banana": ["bandana"] },
+        "examples": ["Bananas.", "I want bananas.", "Can I have a banana, please?"]
+      },
+      "target_words": ["banana"],
+      "phrase_hints": ["banana", "bananas", "I want bananas", "bananas please"],
+      "hints": {
+        "he": "זו מילה שנשמעת כמעט כמו בעברית",
+        "model_sentence": "Bananas, please.",
+        "choices": ["Bananas, please.", "An apple, please.", "Thank you!"]
+      },
+      "on_success": { "animation": "bear_happy" }
+    },
+    {
+      "id": "how_many",
+      "npc_line": "How many bananas?",
+      "goal_he": "לבקש שלוש בננות",
+      "goal_icon": "3️⃣",
+      "accept": {
+        "any_of": [["three"]],
+        "none_of": ["two", "four", "five", "six", "dont", "no", "not"],
+        "bonus": ["please"],
+        "aliases": { "three": ["tree", "free", "sree"] },
+        "examples": ["Three.", "3 bananas, please.", "I want three bananas."]
+      },
+      "target_words": ["three"],
+      "phrase_hints": ["three", "three bananas", "three bananas please"],
+      "hints": {
+        "he": "אפשר לספור באנגלית: אחת, שתיים, ומה אחר כך?",
+        "model_sentence": "Three bananas, please.",
+        "choices": ["Three bananas, please.", "Two bananas, please.", "Good morning!"]
+      },
+      "on_success": { "animation": "banana_to_basket" }
+    },
+    {
+      "id": "goodbye",
+      "npc_line": "Here are your bananas. Goodbye!",
+      "goal_he": "להיפרד מהדוב",
+      "goal_icon": "👋",
+      "accept": {
+        "any_of": [["goodbye"], ["bye"], ["see", "you"]],
+        "none_of": ["hello"],
+        "bonus": ["thank", "thanks"],
+        "aliases": { "bye": ["buy", "by"] },
+        "examples": ["Goodbye!", "Bye bye!", "Thank you, see you!"]
+      },
+      "target_words": ["goodbye"],
+      "phrase_hints": ["goodbye", "bye bye", "see you"],
+      "hints": {
+        "he": "איך אומרים להתראות באנגלית?",
+        "model_sentence": "Goodbye!",
+        "choices": ["Goodbye!", "Hello!", "A banana."]
+      },
+      "on_success": { "animation": "bear_wave", "npc_reply": "See you soon!" }
+    }
+  ]
+}
