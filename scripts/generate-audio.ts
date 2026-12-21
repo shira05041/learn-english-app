@@ -1,51 +1,40 @@
 /**
- * Records every spoken line of the game with Azure text to speech into public/audio.
- * Only new or changed lines are sent. Needs AZURE_SPEECH_KEY and AZURE_SPEECH_REGION in .env.
+ * Records every spoken line of the game into public/audio with BlueTTS, which runs on this computer.
+ * Only new or changed lines are recorded. Needs "npm run setup-voices" once.
+ *
+ *   --dry-run        list what would be recorded
+ *   --only=<text>    only the lines whose key contains the text, to try a voice
  */
+import { spawnSync } from 'node:child_process';
 import { existsSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
-import { dirname, join, sep } from 'node:path';
-import * as sdk from 'microsoft-cognitiveservices-speech-sdk';
+import { join, sep } from 'node:path';
 import type { AudioManifest } from '../src/audio/audioManager';
 import { allClips, type Clip } from '../src/core/audioClips';
 import { loadMissions } from './loadMissions';
+import { MODEL_DIR, PYTHON, voicesInstalled } from './ttsPaths';
 
 const OUT = join(import.meta.dirname, '../public/audio');
 const MANIFEST = join(OUT, 'manifest.json');
+/** Changing a voice records its lines again. The names are files in .tts/model/voices. */
 const VOICES = {
-  npc: { name: 'en-US-GuyNeural', lang: 'en-US', rate: '-8%', pitch: '-6%' },
-  narrator: { name: 'he-IL-HilaNeural', lang: 'he-IL', rate: '-5%', pitch: '+0%' },
+  npc: { voice: 'jonathan', lang: 'en', speed: 0.9 },
+  narrator: { voice: 'noa', lang: 'he', speed: 0.95 },
 };
-const SLOW_RATE = '-40%';
+const SLOW_SPEED = 0.6;
 
-function voiceTag(clip: Clip): string {
-  const voice = VOICES[clip.voice];
-  return [voice.name, clip.slow ? SLOW_RATE : voice.rate, voice.pitch].join(' ');
-}
+const settings = (clip: Clip) => ({ ...VOICES[clip.voice], ...(clip.slow ? { speed: SLOW_SPEED } : {}) });
+const voiceTag = (clip: Clip) => Object.values(settings(clip)).join(' ');
 
-function ssml(clip: Clip): string {
-  const voice = VOICES[clip.voice];
-  const escaped = clip.text.replace(/&/g, '&amp;').replace(/</g, '&lt;');
-  return `<speak version="1.0" xmlns="http://www.w3.org/2001/10/synthesis" xml:lang="${voice.lang}"><voice name="${voice.name}"><prosody rate="${clip.slow ? SLOW_RATE : voice.rate}" pitch="${voice.pitch}">${escaped}</prosody></voice></speak>`;
-}
-
-function synthesize(config: sdk.SpeechConfig, clip: Clip): Promise<{ audio: Buffer; words: number[] }> {
-  // A null audio config keeps the result in memory instead of playing it.
-  const synthesizer = new sdk.SpeechSynthesizer(config, null as unknown as sdk.AudioConfig);
-  const words: number[] = [];
-  synthesizer.wordBoundary = (_, event) => {
-    if (event.boundaryType === sdk.SpeechSynthesisBoundaryType.Word) words.push(Math.round(event.audioOffset / 10_000));
-  };
-  return new Promise<{ audio: Buffer; words: number[] }>((resolve, reject) => {
-    synthesizer.speakSsmlAsync(
-      ssml(clip),
-      (result) => {
-        if (result.reason === sdk.ResultReason.SynthesizingAudioCompleted) {
-          resolve({ audio: Buffer.from(result.audioData), words });
-        } else reject(new Error(result.errorDetails || 'synthesis was cancelled'));
-      },
-      (error) => reject(new Error(error)),
-    );
-  }).finally(() => synthesizer.close());
+/** Start of each word. The model does not report it, so it is estimated from the length of the words. */
+function wordStarts(text: string, durationMs: number): number[] {
+  const words = text.split(/\s+/);
+  const total = words.reduce((sum, word) => sum + word.length + 1, 0);
+  let before = 0;
+  return words.map((word) => {
+    const start = Math.round((before / total) * durationMs);
+    before += word.length + 1;
+    return start;
+  });
 }
 
 function save(manifest: AudioManifest): void {
@@ -62,7 +51,9 @@ if (problems.length > 0) {
 
 const clips = allClips(missions);
 const manifest: AudioManifest = existsSync(MANIFEST) ? (JSON.parse(readFileSync(MANIFEST, 'utf8')) as AudioManifest) : {};
+const only = process.argv.find((argument) => argument.startsWith('--only='))?.slice('--only='.length);
 const pending = clips.filter((clip) => {
+  if (only && !clip.key.includes(only)) return false;
   const entry = manifest[clip.key];
   return entry?.text !== clip.text || entry.voice !== voiceTag(clip) || !existsSync(join(OUT, `${clip.key}.mp3`));
 });
@@ -73,24 +64,27 @@ if (process.argv.includes('--dry-run')) {
 }
 
 if (pending.length > 0) {
-  const { AZURE_SPEECH_KEY: key, AZURE_SPEECH_REGION: region } = process.env;
-  if (!key || !region) {
-    console.error('Set AZURE_SPEECH_KEY and AZURE_SPEECH_REGION in .env (see .env.example).');
+  if (!voicesInstalled()) {
+    console.error('The voices are not installed. Run "npm run setup-voices".');
     process.exit(1);
   }
-  const config = sdk.SpeechConfig.fromSubscription(key, region);
-  config.speechSynthesisOutputFormat = sdk.SpeechSynthesisOutputFormat.Audio24Khz48KBitRateMonoMp3;
-  // One at a time: the free tier limits how many requests may be made per minute.
-  for (const clip of pending) {
-    const { audio, words } = await synthesize(config, clip);
-    const file = join(OUT, `${clip.key}.mp3`);
-    mkdirSync(dirname(file), { recursive: true });
-    writeFileSync(file, audio);
-    manifest[clip.key] = { text: clip.text, voice: voiceTag(clip), words };
-    // Saved after each line, so an interrupted run continues where it stopped.
-    save(manifest);
-    console.log(`✓ ${clip.key}`);
+  const jobs = pending.map((clip) => ({ key: clip.key, text: clip.text, ...settings(clip) }));
+  const { status, stdout } = spawnSync(PYTHON, [join(import.meta.dirname, 'synthesize.py'), MODEL_DIR, OUT], {
+    input: JSON.stringify(jobs),
+    encoding: 'utf8',
+    env: { ...process.env, PYTHONUTF8: '1' },
+    stdio: ['pipe', 'pipe', 'inherit'],
+  });
+  // Lines recorded before a failure are kept, so the next run continues from there.
+  const byKey = new Map(pending.map((clip) => [clip.key, clip]));
+  for (const line of (stdout ?? '').split('\n').filter((text) => text.startsWith('{'))) {
+    const { key, ms } = JSON.parse(line) as { key: string; ms: number };
+    const clip = byKey.get(key)!;
+    manifest[key] = { text: clip.text, voice: voiceTag(clip), words: wordStarts(clip.text, ms) };
+    console.log(`✓ ${key}`);
   }
+  save(manifest);
+  if (status !== 0) process.exit(1);
 }
 
 // Remove recordings this script made for lines that no longer exist.

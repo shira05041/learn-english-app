@@ -1,8 +1,7 @@
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { describe, expect, it } from 'vitest';
 import { loadMissions } from '../../scripts/loadMissions';
-import worker, { type Env } from '../../server/token-worker/index';
 import type { Attempt } from '../../src/core/missionRunner';
-import { readAlternatives } from '../../src/speech/azureRecognizer';
+import { Endpointer } from '../../src/speech/endpointer';
 import { summarize, type AttemptRecord } from '../../src/storage/attemptLog';
 import { ProgressStore } from '../../src/storage/progressStore';
 
@@ -70,45 +69,39 @@ describe('summarize', () => {
   });
 });
 
-describe('readAlternatives', () => {
-  it('orders guesses by confidence and falls back to the plain text', () => {
-    const json = JSON.stringify({ NBest: [{ Display: 'A pull.', Confidence: 0.3 }, { Display: 'Apple.', Confidence: 0.9 }] });
-    expect(readAlternatives(json, 'x')).toEqual(['Apple.', 'A pull.']);
-    expect(readAlternatives(undefined, 'Apple.')).toEqual(['Apple.']);
-    expect(readAlternatives('{}', '')).toEqual([]);
-  });
-});
+describe('Endpointer', () => {
+  /** Plays [loudness, milliseconds] pieces and reports when the recording stopped. */
+  const listen = (...pieces: [number, number][]) => {
+    const endpointer = new Endpointer();
+    let time = 0;
+    for (const [rms, length] of pieces) {
+      for (let t = 0; t < length; t += 32) {
+        time += 32;
+        if (endpointer.push(rms, 32)) return { time, speech: endpointer.speech };
+      }
+    }
+    return { time: null, speech: endpointer.speech };
+  };
 
-describe('token worker', () => {
-  const env = (allow = true): Env => ({
-    AZURE_SPEECH_KEY: 'secret-key',
-    AZURE_SPEECH_REGION: 'westeurope',
-    ALLOWED_ORIGINS: 'https://game.example, http://localhost:5173',
-    RATE_LIMITER: { limit: async () => ({ success: allow }) },
+  it('stops shortly after the child finished, and keeps a margin around the speech', () => {
+    const { time, speech } = listen([0.002, 1000], [0.1, 600], [0.002, 3000]);
+    expect(time).toBeGreaterThan(2400);
+    expect(time).toBeLessThan(2650);
+    expect(speech!.from).toBeGreaterThan(650);
+    expect(speech!.from).toBeLessThan(750);
+    expect(speech!.to).toBeGreaterThan(1850);
+    expect(speech!.endedAgo).toBeGreaterThanOrEqual(900);
   });
-  const request = (method = 'POST', origin = 'https://game.example') =>
-    new Request('https://token.example/', { method, headers: { Origin: origin } });
-  const azure = vi.fn<typeof fetch>();
-  vi.stubGlobal('fetch', azure);
-  afterEach(() => azure.mockReset());
-
-  it('returns a token without exposing the key', async () => {
-    azure.mockResolvedValue(new Response('short-lived'));
-    const response = await worker.fetch(request(), env());
-    expect(response.headers.get('Access-Control-Allow-Origin')).toBe('https://game.example');
-    expect(await response.json()).toEqual({ token: 'short-lived', region: 'westeurope' });
+  it('waits through a pause between words', () => {
+    const { speech } = listen([0.002, 300], [0.1, 300], [0.002, 700], [0.1, 300], [0.002, 2000]);
+    expect(speech!.to - speech!.from).toBeGreaterThan(1500);
   });
-
-  it('refuses other origins, other methods and floods without calling Azure', async () => {
-    expect((await worker.fetch(request('POST', 'https://evil.example'), env())).status).toBe(403);
-    expect((await worker.fetch(request('GET'), env())).status).toBe(405);
-    expect((await worker.fetch(request(), env(false))).status).toBe(429);
-    expect((await worker.fetch(request('OPTIONS'), env())).status).toBe(204);
-    expect(azure).not.toHaveBeenCalled();
+  it('gives up when nothing was said, and ignores clicks and steady noise', () => {
+    expect(listen([0.002, 9000])).toMatchObject({ speech: null });
+    expect(listen([0.002, 500], [0.3, 32], [0.002, 9000]).speech).toBeNull();
+    expect(listen([0.011, 9000]).speech).toBeNull();
   });
-
-  it('reports an Azure failure', async () => {
-    azure.mockResolvedValue(new Response('denied', { status: 401 }));
-    expect((await worker.fetch(request(), env())).status).toBe(502);
+  it('never records longer than the limit', () => {
+    expect(listen([0.1, 20_000]).time).toBeLessThanOrEqual(8032);
   });
 });

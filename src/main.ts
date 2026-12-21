@@ -14,10 +14,10 @@ import { rewardScreen } from './ui/rewardScreen';
 
 /*
  * Address options, for development and testing:
- *   ?stt=azure|web|mock   which speech recognizer to use
- *   ?silent               no sound
- *   ?fps                  show the frame rate
- *   ?lowgraphics          start with the cheapest drawing quality
+ *   ?stt=moonshine|web|mock   which speech recognizer to use
+ *   ?silent                   no sound
+ *   ?fps                      show the frame rate
+ *   ?lowgraphics              start with the cheapest drawing quality
  */
 const params = new URLSearchParams(location.search);
 const app = document.querySelector<HTMLElement>('#app')!;
@@ -28,7 +28,7 @@ const missions = Object.values(import.meta.glob('/content/missions/*.json', { ea
   .sort((a, b) => a.world - b.world || a.order - b.order);
 
 const audio = new AudioManager(params.has('silent'));
-const recognizer = createRecognizer(params.get('stt'), import.meta.env.VITE_TOKEN_URL as string | undefined);
+const recognizer = await createRecognizer(params.get('stt'));
 const store = new ProgressStore(localStorage);
 const log = new AttemptLog();
 const stageReady = createStage(canvas, { showFps: params.has('fps'), lowGraphics: params.has('lowgraphics') });

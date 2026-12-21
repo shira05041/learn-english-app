@@ -1,6 +1,6 @@
 import type { TechnicalFault } from '../core/missionRunner';
 
-export type SpeechEngine = 'azure' | 'web' | 'mock' | 'none';
+export type SpeechEngine = 'moonshine' | 'web' | 'mock' | 'none';
 
 export const MAX_RECORDING_MS = 8000;
 

@@ -3,8 +3,12 @@ dist/
 .env
 .env.*
 !.env.example
-.dev.vars
-.wrangler/
 test-results/
 playwright-report/
 *.log
+
+# Text to speech model and its Python environment (npm run setup-voices)
+.tts/
+
+# Speech recognition model (npm run setup-speech)
+public/models/

@@ -15,10 +15,12 @@
     "test": "vitest run",
     "test:e2e": "playwright test",
     "validate-content": "tsx scripts/validate-content.ts",
-    "generate-audio": "tsx --env-file-if-exists=.env scripts/generate-audio.ts"
+    "generate-audio": "tsx scripts/generate-audio.ts",
+    "setup-speech": "tsx scripts/setup-speech.ts",
+    "setup-voices": "tsx scripts/setup-voices.ts"
   },
   "dependencies": {
-    "microsoft-cognitiveservices-speech-sdk": "^1.53.0",
+    "@huggingface/transformers": "^4.3.2",
     "three": "^0.188.0",
     "zod": "^4.6.7"
   },
