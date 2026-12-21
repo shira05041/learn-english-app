@@ -1,6 +1,7 @@
 import { expect, test, type Page } from '@playwright/test';
 
-const HOME = '/?stt=mock&silent';
+// Low graphics: machines without a graphics card, such as the CI servers, draw the full scene very slowly.
+const HOME = '/?stt=mock&silent&lowgraphics';
 
 async function passGate(page: Page, button: string) {
   const question = await page.getByTestId('gate-question').textContent();

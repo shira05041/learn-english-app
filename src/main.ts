@@ -17,6 +17,7 @@ import { rewardScreen } from './ui/rewardScreen';
  *   ?stt=azure|web|mock   which speech recognizer to use
  *   ?silent               no sound
  *   ?fps                  show the frame rate
+ *   ?lowgraphics          start with the cheapest drawing quality
  */
 const params = new URLSearchParams(location.search);
 const app = document.querySelector<HTMLElement>('#app')!;
@@ -30,7 +31,7 @@ const audio = new AudioManager(params.has('silent'));
 const recognizer = createRecognizer(params.get('stt'), import.meta.env.VITE_TOKEN_URL as string | undefined);
 const store = new ProgressStore(localStorage);
 const log = new AttemptLog();
-const stageReady = createStage(canvas, params.has('fps'));
+const stageReady = createStage(canvas, { showFps: params.has('fps'), lowGraphics: params.has('lowgraphics') });
 /** The parent chose to play without the microphone. Asked again on the next visit. */
 let microphoneDeclined = false;
 

@@ -6,8 +6,9 @@ const OUT = 'node_modules/.e2e-build';
 export default defineConfig({
   testDir: 'tests/e2e',
   fullyParallel: true,
-  workers: 3,
-  timeout: 30_000,
+  // The CI servers draw the 3D scene on the processor, so tests running side by side starve each other.
+  workers: process.env.CI ? 1 : 3,
+  timeout: process.env.CI ? 60_000 : 30_000,
   use: {
     baseURL: `http://localhost:${PORT}`,
     // The installed Chrome is used, so no browser download is needed.

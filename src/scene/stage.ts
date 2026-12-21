@@ -16,14 +16,14 @@ const EMPTY_STAGE: Stage = {
 };
 
 /** Speaking works without 3D, so a device that cannot draw the shop still gets a playable game. */
-export async function createStage(canvas: HTMLCanvasElement, showFps: boolean): Promise<Stage> {
+export async function createStage(canvas: HTMLCanvasElement, options: { showFps: boolean; lowGraphics: boolean }): Promise<Stage> {
   try {
     const [{ SceneManager }, { FruitShopScene }] = await Promise.all([
       import('./sceneManager'),
       import('./fruitShopScene'),
     ]);
-    const manager = new SceneManager(canvas);
-    if (showFps) addFpsMeter(manager);
+    const manager = new SceneManager(canvas, options.lowGraphics);
+    if (options.showFps) addFpsMeter(manager);
     return new FruitShopScene(manager);
   } catch (error) {
     console.warn('3D scene is unavailable', error);

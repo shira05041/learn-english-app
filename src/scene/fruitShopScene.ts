@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import type { AnimationName } from '../core/schema';
 import { Bear } from './npc';
 import type { SceneManager } from './sceneManager';
-import { ball, box, mesh } from './shapes';
+import { ball, box, mergeStatic, mesh } from './shapes';
 
 type FruitName = 'apple' | 'banana' | 'orange' | 'grapes';
 
@@ -60,14 +60,14 @@ export class FruitShopScene {
 
     const sun = new THREE.DirectionalLight(0xfff1d6, 2.4);
     sun.position.set(3, 6, 6);
-    sun.castShadow = true;
+    sun.castShadow = manager.shadows;
     sun.shadow.mapSize.set(1024, 1024);
     Object.assign(sun.shadow.camera, { left: -4.5, right: 4.5, top: 4.5, bottom: -1 });
     sun.shadow.bias = -0.0008;
     sun.shadow.normalBias = 0.03;
     scene.add(sun, new THREE.HemisphereLight(0xffffff, 0xd8b48c, 1.7));
 
-    this.buildShop();
+    scene.add(mergeStatic(this.buildShop()));
     this.bear = new Bear(manager);
     this.bear.root.position.z = -0.25;
     const bearHolder = new THREE.Group();
@@ -136,18 +136,18 @@ export class FruitShopScene {
     });
   }
 
-  private buildShop(): void {
-    const { scene } = this.manager;
-    scene.add(box([40, 0.1, 40], 0xe6cfa9, [0, -0.05, 10]), box([40, 24, 0.2], 0xf5e3c0, [0, 12, -1.9]));
+  private buildShop(): THREE.Group {
+    const shop = new THREE.Group();
+    shop.add(box([40, 0.1, 40], 0xe6cfa9, [0, -0.05, 10]), box([40, 24, 0.2], 0xf5e3c0, [0, 12, -1.9]));
 
     for (const y of [1.75, 2.75]) {
-      scene.add(box([2, 0.09, 0.45], WOOD, [-2.55, y, -1.6]), box([2, 0.09, 0.45], WOOD, [2.55, y, -1.6]));
+      shop.add(box([2, 0.09, 0.45], WOOD, [-2.55, y, -1.6]), box([2, 0.09, 0.45], WOOD, [2.55, y, -1.6]));
     }
     const jars = [0xd9674e, 0xe9b949, 0x6ca36a, 0x5b8fb0];
     for (let i = 0; i < 12; i++) {
       const x = (i % 6 < 3 ? -3.15 : 1.95) + (i % 3) * 0.6;
       const y = i < 6 ? 2.0 : 3.0;
-      scene.add(
+      shop.add(
         mesh(new THREE.CylinderGeometry(0.17, 0.17, 0.38, 18), jars[(i * 3) % 4]!, [x, y, -1.55]),
         mesh(new THREE.CylinderGeometry(0.15, 0.15, 0.08, 18), DARK_WOOD, [x, y + 0.23, -1.55]),
       );
@@ -158,14 +158,15 @@ export class FruitShopScene {
       stripe.rotation.x = 0.35;
       // Its shadow would darken the whole wall behind the bear.
       stripe.castShadow = false;
-      scene.add(stripe);
+      shop.add(stripe);
     }
 
-    scene.add(box([6.6, 0.12, 1.5], WOOD, [0, COUNTER_TOP - 0.06, 1]), box([6.3, 0.95, 1.2], DARK_WOOD, [0, 0.47, 1]));
-    for (let i = 0; i < 9; i++) scene.add(box([0.62, 0.8, 0.05], WOOD, [-2.72 + i * 0.68, 0.46, 1.61]));
+    shop.add(box([6.6, 0.12, 1.5], WOOD, [0, COUNTER_TOP - 0.06, 1]), box([6.3, 0.95, 1.2], DARK_WOOD, [0, 0.47, 1]));
+    for (let i = 0; i < 9; i++) shop.add(box([0.62, 0.8, 0.05], WOOD, [-2.72 + i * 0.68, 0.46, 1.61]));
 
-    for (const { fruit, x } of CRATES) scene.add(this.makeCrate(fruit, x));
-    scene.add(this.makeBasket());
+    for (const { fruit, x } of CRATES) shop.add(this.makeCrate(fruit, x));
+    shop.add(this.makeBasket());
+    return shop;
   }
 
   private makeCrate(name: FruitName, x: number): THREE.Group {

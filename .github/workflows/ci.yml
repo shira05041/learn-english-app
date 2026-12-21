@@ -10,7 +10,7 @@ jobs:
       fail-fast: false
       matrix:
         # "build" also validates the mission files.
-        task: [lint, typecheck, test, build, 'test:e2e']
+        task: [lint, typecheck, test, build, 'test:e2e -- --shard=1/2', 'test:e2e -- --shard=2/2']
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4

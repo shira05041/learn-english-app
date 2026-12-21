@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 
 const materials = new Map<number, THREE.MeshStandardMaterial>();
 
@@ -30,4 +31,31 @@ export function ball(radius: number, color: number, position?: [number, number, 
 
 export function box(size: [number, number, number], color: number, position?: [number, number, number]): THREE.Mesh {
   return mesh(new THREE.BoxGeometry(...size), color, position);
+}
+
+interface Batch {
+  sample: THREE.Mesh;
+  parts: THREE.BufferGeometry[];
+}
+
+/** Joins parts that never move into one mesh per material, so the whole shop takes a few draw calls instead of hundreds. */
+export function mergeStatic(root: THREE.Object3D): THREE.Group {
+  root.updateMatrixWorld(true);
+  const batches = new Map<string, Batch>();
+  root.traverse((item) => {
+    if (!(item instanceof THREE.Mesh)) return;
+    const part = item as THREE.Mesh<THREE.BufferGeometry, THREE.Material>;
+    const key = `${part.material.uuid} ${part.castShadow}`;
+    const batch: Batch = batches.get(key) ?? { sample: part, parts: [] };
+    batch.parts.push(part.geometry.clone().applyMatrix4(part.matrixWorld));
+    batches.set(key, batch);
+  });
+  const merged = new THREE.Group();
+  for (const { sample, parts } of batches.values()) {
+    const joined = new THREE.Mesh(mergeGeometries(parts), sample.material);
+    joined.castShadow = sample.castShadow;
+    joined.receiveShadow = sample.receiveShadow;
+    merged.add(joined);
+  }
+  return merged;
 }
