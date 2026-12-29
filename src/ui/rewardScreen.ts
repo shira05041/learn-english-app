@@ -7,6 +7,7 @@ export function rewardScreen(mission: Mission, { stars, coins }: MissionResult, 
   return h(
     'main',
     { class: 'screen reward' },
+    h('div', { class: 'confetti', 'aria-hidden': 'true' }, ...Array.from({ length: 24 }, () => h('i'))),
     h(
       'div',
       { class: 'card' },

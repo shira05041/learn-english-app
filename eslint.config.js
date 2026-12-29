@@ -2,8 +2,12 @@ import js from '@eslint/js';
 import tseslint from 'typescript-eslint';
 
 export default tseslint.config(
-  { ignores: ['dist', 'node_modules', 'test-results', 'playwright-report', '.wrangler'] },
+  { ignores: ['dist', 'node_modules', 'test-results', 'playwright-report', '.tts'] },
   js.configs.recommended,
+  {
+    files: ['src/speech/*.worklet.js'],
+    languageOptions: { globals: { AudioWorkletProcessor: 'readonly', registerProcessor: 'readonly' } },
+  },
   ...tseslint.configs.recommended,
   {
     // The core holds the game rules and must stay free of browser and rendering code.

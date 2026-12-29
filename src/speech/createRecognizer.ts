@@ -1,5 +1,5 @@
-import { AzureRecognizer } from './azureRecognizer';
 import { MockRecognizer } from './mockRecognizer';
+import { isMoonshineInstalled, MoonshineRecognizer } from './moonshineRecognizer';
 import { SpeechError, type SpeechRecognizer } from './SpeechRecognizer';
 import { isWebSpeechSupported, WebSpeechRecognizer } from './webSpeechRecognizer';
 
@@ -13,13 +13,13 @@ class NoRecognizer implements SpeechRecognizer {
 }
 
 /**
- * Azure when it is configured, otherwise the browser's recognizer.
- * A failing Azure is never replaced silently by the browser's recognizer, because the parent
- * agreed to one destination for the child's voice. The game offers choices instead.
+ * Moonshine, on the device, when its files are installed. Otherwise the browser's recognizer.
+ * The choice is made once, before the parent is asked: a failing Moonshine is never replaced
+ * by the browser's recognizer, which would send the child's voice away. The game offers choices instead.
  */
-export function createRecognizer(requested: string | null, tokenUrl: string | undefined): SpeechRecognizer {
+export async function createRecognizer(requested: string | null): Promise<SpeechRecognizer> {
   if (requested === 'mock') return new MockRecognizer();
-  if (requested !== 'web' && tokenUrl) return new AzureRecognizer(tokenUrl);
-  if (requested === 'azure') console.warn('VITE_TOKEN_URL is not set, so Azure is unavailable');
+  if (requested !== 'web' && (await isMoonshineInstalled())) return new MoonshineRecognizer();
+  if (requested === 'moonshine') console.warn('The model is not installed. Run "npm run setup-speech".');
   return isWebSpeechSupported() ? new WebSpeechRecognizer() : new NoRecognizer();
 }

@@ -13,7 +13,7 @@ interface ParentOptions {
 }
 
 const ENGINE_NAMES: Record<SpeechEngine, string> = {
-  azure: 'Azure Speech',
+  moonshine: 'Moonshine, במכשיר עצמו',
   web: 'זיהוי הדיבור של הדפדפן',
   mock: 'מצב בדיקה בהקלדה',
   none: 'לא זמין בדפדפן הזה',

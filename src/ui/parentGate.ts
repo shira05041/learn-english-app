@@ -61,7 +61,7 @@ export function openParentGate(): Promise<boolean> {
 }
 
 const DESTINATION: Record<SpeechEngine, string> = {
-  azure: 'הקול נשלח לשירות זיהוי הדיבור Microsoft Azure והופך שם לטקסט.',
+  moonshine: 'הקול הופך לטקסט במכשיר הזה, ולא נשלח לשום מקום.',
   web: 'הקול נשלח לשירות הזיהוי של יצרן הדפדפן (בכרום: גוגל) והופך שם לטקסט. למשחק אין שליטה על מה שנשמר שם.',
   mock: 'מצב בדיקה: אין הקלטה, והתשובות מוקלדות.',
   none: '',

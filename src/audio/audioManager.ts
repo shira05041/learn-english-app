@@ -8,7 +8,7 @@ export interface AudioManifestEntry {
 }
 export type AudioManifest = Record<string, AudioManifestEntry>;
 
-export type SoundEffect = 'success' | 'retry' | 'coin' | 'listen';
+export type SoundEffect = 'success' | 'retry' | 'coin' | 'listen' | 'unlock';
 
 /** Notes as [frequency in Hz, start in seconds, length in seconds]. */
 const EFFECTS: Record<SoundEffect, [number, number, number][]> = {
@@ -16,6 +16,8 @@ const EFFECTS: Record<SoundEffect, [number, number, number][]> = {
   retry: [[392, 0, 0.16], [349, 0.15, 0.22]],
   coin: [[988, 0, 0.08], [1319, 0.08, 0.26]],
   listen: [[660, 0, 0.1]],
+  /** A new place or mission opens on the map. */
+  unlock: [[392, 0, 0.16], [523, 0.14, 0.16], [659, 0.28, 0.16], [784, 0.42, 0.4]],
 };
 
 /** Plays one line at a time. Uses recorded files, and the device's own voice for lines without one. */

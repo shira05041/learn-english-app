@@ -1,5 +1,6 @@
 import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
+import { PLACES, placeOf } from '../src/core/city';
 import type { Mission } from '../src/core/schema';
 import { validateMission } from '../src/core/validateMission';
 
@@ -21,6 +22,9 @@ export function loadMissions(): { missions: Mission[]; problems: string[] } {
     if (!result.mission) continue;
     if (`${result.mission.id}.json` !== file) {
       problems.push(`${file}: id "${result.mission.id}" must match the file name`);
+    }
+    if (!placeOf(result.mission)) {
+      problems.push(`${file}: location "${result.mission.location}" is not a place of the city (${PLACES.map((p) => p.id).join(', ')})`);
     }
     missions.push(result.mission);
   }
