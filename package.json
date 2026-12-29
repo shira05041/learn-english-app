@@ -20,6 +20,7 @@
     "setup-voices": "tsx scripts/setup-voices.ts"
   },
   "dependencies": {
+    "@fontsource/rubik": "^5.3.1",
     "@huggingface/transformers": "^4.3.2",
     "three": "^0.188.0",
     "zod": "^4.6.7"

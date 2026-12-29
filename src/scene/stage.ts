@@ -6,6 +6,8 @@ export interface Stage {
   encourage(): Promise<void>;
   setVoiceLevel(level: () => number): void;
   reset(): void;
+  /** Drawing stops while another screen covers the scene. */
+  setActive(active: boolean): void;
 }
 
 const EMPTY_STAGE: Stage = {
@@ -13,6 +15,7 @@ const EMPTY_STAGE: Stage = {
   encourage: async () => {},
   setVoiceLevel: () => {},
   reset: () => {},
+  setActive: () => {},
 };
 
 /** Speaking works without 3D, so a device that cannot draw the shop still gets a playable game. */

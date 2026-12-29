@@ -12,7 +12,9 @@ const DOWNLOAD = `
 import sys
 from huggingface_hub import snapshot_download
 snapshot_download("${MODEL}", revision="${REVISION}", local_dir=sys.argv[1], max_workers=4,
-    allow_patterns=["onnx/*", "voices/*", "frontend/renikud/*", "frontend/polyg2p_data/*", "LICENSE*", "README.md"])
+    allow_patterns=["onnx/*", "voices/*", "frontend/renikud/*", "frontend/polyg2p_data/*", "LICENSE*", "README.md"],
+    # The game speaks only Hebrew and English. NetFree blocks some of the Russian dictionaries.
+    ignore_patterns=["frontend/polyg2p_data/ru_*"])
 `;
 
 function run(command: string, ...args: string[]): void {

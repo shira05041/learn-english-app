@@ -10,7 +10,15 @@ async function passGate(page: Page, button: string) {
   await page.getByRole('button', { name: button }).click();
 }
 
+/** By keyboard, since a pin may sit anywhere over the city. */
+async function choosePlace(page: Page, name: string) {
+  await expect(page.locator('.map')).not.toHaveClass(/loading/, { timeout: 15_000 });
+  await page.getByRole('button', { name: new RegExp(`^${name},`) }).press('Enter');
+  await expect(page.locator('.panel h2')).toHaveText(name);
+}
+
 async function startMission(page: Page, title: string) {
+  await choosePlace(page, 'חנות הפירות');
   await page.locator('.mission', { hasText: title }).locator('.play').click();
 }
 
@@ -53,6 +61,8 @@ test('a whole mission by speaking, saved after a reload', async ({ page }) => {
   await expect(page.locator('.reward')).toContainText('תפוח זהב', { timeout: 10_000 });
   await expect(page.locator('.reward .star.on')).toHaveCount(3);
   await page.getByRole('button', { name: 'להמשיך' }).click();
+  // Back on the map, the next mission opens in front of the child.
+  await expect(page.locator('.mission.opened')).toContainText('קונים בננות');
 
   await page.reload();
   await expect(page.locator('.topbar')).toContainText('10');
@@ -61,6 +71,22 @@ test('a whole mission by speaking, saved after a reload', async ({ page }) => {
   // Consent is remembered.
   await startMission(page, 'קונים בננות');
   await expect(page.locator('.game')).toBeVisible();
+});
+
+test('choosing places in the city', async ({ page }) => {
+  await page.goto(HOME);
+  // The map opens at the place of the next mission.
+  await expect(page.locator('.panel h2')).toHaveText('חנות הפירות');
+  await expect(page.locator('.mission')).toHaveCount(3);
+
+  await choosePlace(page, 'הספרייה');
+  await expect(page.locator('.panel .closed')).toContainText('בקרוב');
+  await expect(page.locator('.mission')).toHaveCount(0);
+
+  await choosePlace(page, 'חנות הפירות');
+  await expect(page.locator('.mission .play').nth(2)).toBeDisabled();
+  await page.locator('.mission .play').first().click();
+  await expect(page.locator('dialog')).toBeVisible();
 });
 
 test('help grows with every failure, up to picking an answer', async ({ page }) => {

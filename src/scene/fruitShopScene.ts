@@ -56,7 +56,7 @@ export class FruitShopScene {
 
   constructor(private readonly manager: SceneManager) {
     const { scene } = manager;
-    scene.background = new THREE.Color(0xf5e3c0);
+    scene.background = new THREE.Color(0x8fdcf0);
 
     const sun = new THREE.DirectionalLight(0xfff1d6, 2.4);
     sun.position.set(3, 6, 6);
@@ -65,7 +65,7 @@ export class FruitShopScene {
     Object.assign(sun.shadow.camera, { left: -4.5, right: 4.5, top: 4.5, bottom: -1 });
     sun.shadow.bias = -0.0008;
     sun.shadow.normalBias = 0.03;
-    scene.add(sun, new THREE.HemisphereLight(0xffffff, 0xd8b48c, 1.7));
+    scene.add(sun, new THREE.HemisphereLight(0xffffff, 0xbfd8a0, 1.7));
 
     scene.add(mergeStatic(this.buildShop()));
     this.bear = new Bear(manager);
@@ -83,6 +83,10 @@ export class FruitShopScene {
   /** Empties the basket for a new mission. */
   reset(): void {
     this.moved.clear();
+  }
+
+  setActive(active: boolean): void {
+    this.manager.setActive(active);
   }
 
   encourage(): Promise<void> {
@@ -138,7 +142,20 @@ export class FruitShopScene {
 
   private buildShop(): THREE.Group {
     const shop = new THREE.Group();
-    shop.add(box([40, 0.1, 40], 0xe6cfa9, [0, -0.05, 10]), box([40, 24, 0.2], 0xf5e3c0, [0, 12, -1.9]));
+    // The stall stands outdoors, in the same green world as the map.
+    shop.add(box([80, 0.1, 60], 0x6cc25a, [0, -0.05, 0]));
+    const hills: [number, number, number, number][] = [
+      [-13, -20, 8, 0x93d3b4], [2, -24, 9, 0xa9dfc8], [15, -20, 8, 0x93d3b4], [-7, -13, 4, 0x6fc48a], [9, -13, 4.4, 0x6fc48a],
+    ];
+    for (const [x, z, radius, color] of hills) {
+      const hill = ball(radius, color, [x, 0, z]);
+      hill.scale.y = 0.62;
+      shop.add(hill);
+    }
+    for (const [x, y] of [[-5.5, 6.6], [5.2, 7.4]] as const) {
+      for (const [side, size] of [[-1, 0.6], [0, 0.95], [1, 0.7]] as const) shop.add(ball(size, 0xffffff, [x + side, y, -15]));
+    }
+    for (const x of [-3.55, -1.55, 1.55, 3.55]) shop.add(box([0.12, 3.9, 0.12], DARK_WOOD, [x, 1.95, -1.6]));
 
     for (const y of [1.75, 2.75]) {
       shop.add(box([2, 0.09, 0.45], WOOD, [-2.55, y, -1.6]), box([2, 0.09, 0.45], WOOD, [2.55, y, -1.6]));
@@ -156,7 +173,7 @@ export class FruitShopScene {
     for (let i = 0; i < 14; i++) {
       const stripe = box([0.5, 0.07, 1.3], i % 2 === 0 ? 0xd9544a : 0xfff6e6, [-3.25 + i * 0.5, 3.95, 0.3]);
       stripe.rotation.x = 0.35;
-      // Its shadow would darken the whole wall behind the bear.
+      // Its shadow would darken the bear.
       stripe.castShadow = false;
       shop.add(stripe);
     }

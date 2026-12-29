@@ -1,16 +1,19 @@
+import '@fontsource/rubik/500.css';
+import '@fontsource/rubik/700.css';
+import '@fontsource/rubik/800.css';
 import './style.css';
 import { AudioManager } from './audio/audioManager';
-import { systemClip, titleClip } from './core/audioClips';
+import { systemClip } from './core/audioClips';
 import { missionSchema, type Mission } from './core/schema';
 import { MissionSession } from './game/missionSession';
 import { createStage } from './scene/stage';
 import { createRecognizer } from './speech/createRecognizer';
 import { AttemptLog } from './storage/attemptLog';
 import { ProgressStore } from './storage/progressStore';
-import { missionMap } from './ui/missionMap';
 import { askMicrophoneConsent, openParentGate } from './ui/parentGate';
 import { parentScreen } from './ui/parentScreen';
 import { rewardScreen } from './ui/rewardScreen';
+import { cityMap } from './ui/cityMap';
 
 /*
  * Address options, for development and testing:
@@ -34,23 +37,24 @@ const log = new AttemptLog();
 const stageReady = createStage(canvas, { showFps: params.has('fps'), lowGraphics: params.has('lowgraphics') });
 /** The parent chose to play without the microphone. Asked again on the next visit. */
 let microphoneDeclined = false;
+/** The map opens again at the place of this mission. */
+let lastPlayed: Mission | null = null;
 
 function show(screen: HTMLElement): void {
   app.replaceChildren(screen);
 }
 
-function showMap(): void {
-  const read = (clip: ReturnType<typeof systemClip>) => {
-    audio.unlock();
-    void audio.play(clip);
-  };
+function showMap(celebrate = false): void {
+  void stageReady.then((stage) => stage.setActive(false));
   show(
-    missionMap({
+    cityMap({
       missions,
       store,
+      audio,
+      from: lastPlayed,
+      celebrate,
+      lowGraphics: params.has('lowgraphics'),
       onPlay: (mission) => void playMission(mission),
-      onReadTitle: (mission) => read(titleClip(mission)),
-      onReadHeading: () => read(systemClip('choose_mission')),
       onParents: () => void showParents(),
     }),
   );
@@ -68,21 +72,25 @@ async function microphoneAllowed(): Promise<boolean> {
 }
 
 async function playMission(mission: Mission): Promise<void> {
+  lastPlayed = mission;
   audio.unlock();
   audio.stop();
   const speechEnabled = await microphoneAllowed();
-  const session = new MissionSession(mission, { audio, recognizer, stage: await stageReady, store, log }, speechEnabled);
+  const stage = await stageReady;
+  stage.setActive(true);
+  const session = new MissionSession(mission, { audio, recognizer, stage, store, log }, speechEnabled);
   show(session.screen.element);
   try {
     const result = await session.play();
     if (!result) return showMap();
+    const firstTime = !(mission.id in store.progress.missions);
     store.completeMission(mission, result);
     audio.effect('coin');
     void audio.play(systemClip('mission_done'));
     show(
       rewardScreen(mission, result, () => {
         audio.stop();
-        showMap();
+        showMap(firstTime);
       }),
     );
   } catch (error) {
@@ -96,7 +104,7 @@ async function showParents(): Promise<void> {
   if (!(await openParentGate())) return;
   // Opening the parent area is the way back to the microphone question after declining it.
   microphoneDeclined = false;
-  show(await parentScreen({ missions, store, log, engine: recognizer.engine, onClose: showMap }));
+  show(await parentScreen({ missions, store, log, engine: recognizer.engine, onClose: () => showMap() }));
 }
 
 showMap();

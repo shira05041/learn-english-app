@@ -39,7 +39,14 @@ export class SceneManager {
     this.renderer.shadowMap.enabled = true;
     new ResizeObserver(() => this.resize()).observe(canvas);
     this.setQuality(lowGraphics ? QUALITY.length - 1 : 0);
-    this.renderer.setAnimationLoop((now) => this.frame(now));
+    this.setActive(true);
+  }
+
+  setActive(active: boolean): void {
+    // One frame is drawn before stopping, so that the slow first drawing does not delay a mission.
+    if (!active) this.renderer.render(this.scene, this.camera);
+    this.last = performance.now();
+    this.renderer.setAnimationLoop(active ? (now) => this.frame(now) : null);
   }
 
   onFrame(callback: FrameCallback): void {
@@ -53,7 +60,7 @@ export class SceneManager {
 
   private frame(now: number): void {
     // A long pause, such as a hidden tab, must not make animations jump.
-    const elapsed = (now - this.last) / 1000;
+    const elapsed = Math.max(0, now - this.last) / 1000;
     const delta = Math.min(elapsed, 0.5);
     this.last = now;
     this.adaptQuality(elapsed);

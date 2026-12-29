@@ -18,6 +18,8 @@ export const SYSTEM_LINES = {
   repeat: 'עכשיו נגיד את זה ביחד.',
   pick: 'אפשר לבחור את התשובה הנכונה.',
   fault: 'יש תקלה קטנה. בינתיים אפשר לבחור תשובה.',
+  place_locked: 'המקום הזה עוד סגור. קודם מסיימים את המשימות שלפניו.',
+  place_soon: 'המקום הזה ייפתח בקרוב.',
   mission_done: 'כל הכבוד! המשימה הושלמה!',
 } as const;
 export type SystemLine = keyof typeof SYSTEM_LINES;

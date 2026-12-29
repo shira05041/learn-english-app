@@ -52,7 +52,9 @@ export function mergeStatic(root: THREE.Object3D): THREE.Group {
   });
   const merged = new THREE.Group();
   for (const { sample, parts } of batches.values()) {
-    const joined = new THREE.Mesh(mergeGeometries(parts), sample.material);
+    // Some shapes, such as rounded boxes, come without an index, and merging needs all or none to have one.
+    const mixed = parts.some((part) => part.index) && parts.some((part) => !part.index);
+    const joined = new THREE.Mesh(mergeGeometries(mixed ? parts.map((part) => (part.index ? part.toNonIndexed() : part)) : parts), sample.material);
     joined.castShadow = sample.castShadow;
     joined.receiveShadow = sample.receiveShadow;
     merged.add(joined);

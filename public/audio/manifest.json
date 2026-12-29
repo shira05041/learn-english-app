@@ -1,1 +1,68 @@
-{}
+{
+ "fruit-shop-01/greet/choice_0": {
+  "text": "Hello!",
+  "voice": "jonathan en 0.9",
+  "words": [
+   0
+  ]
+ },
+ "fruit-shop-01/greet/choice_1": {
+  "text": "Goodbye!",
+  "voice": "jonathan en 0.9",
+  "words": [
+   0
+  ]
+ },
+ "fruit-shop-01/greet/choice_2": {
+  "text": "Thank you!",
+  "voice": "jonathan en 0.9",
+  "words": [
+   0,
+   589
+  ]
+ },
+ "fruit-shop-01/greet/goal": {
+  "text": "להגיד שלום לדוב",
+  "voice": "noa he 0.95",
+  "words": [
+   0,
+   582,
+   1066
+  ]
+ },
+ "fruit-shop-01/greet/hint": {
+  "text": "אפשר להגיד שלום באנגלית",
+  "voice": "noa he 0.95",
+  "words": [
+   0,
+   449,
+   989,
+   1438
+  ]
+ },
+ "fruit-shop-01/greet/model": {
+  "text": "Hello!",
+  "voice": "jonathan en 0.9",
+  "words": [
+   0
+  ]
+ },
+ "fruit-shop-01/greet/model_slow": {
+  "text": "Hello!",
+  "voice": "jonathan en 0.6",
+  "words": [
+   0
+  ]
+ },
+ "fruit-shop-01/greet/npc": {
+  "text": "Hello! Welcome to my shop!",
+  "voice": "jonathan en 0.9",
+  "words": [
+   0,
+   590,
+   1264,
+   1517,
+   1769
+  ]
+ }
+}
