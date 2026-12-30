@@ -5,8 +5,11 @@ const END_SILENCE_MS = 900;
 const INITIAL_SILENCE_MS = 5000;
 /** Shorter sounds are clicks and taps, not words. */
 const MIN_SPEECH_MS = 80;
-/** Kept before and after the speech, because soft consonants are quieter than the threshold. */
-const MARGIN_MS = 300;
+/**
+ * Kept before and after the speech, because soft consonants are quieter than the threshold.
+ * Not longer: with 300 ms of silence around a short word, Moonshine often answers with nothing.
+ */
+const MARGIN_MS = 100;
 
 const MIN_THRESHOLD = 0.012;
 const START_NOISE = 0.006;
