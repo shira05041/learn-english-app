@@ -87,9 +87,10 @@ describe('Endpointer', () => {
     const { time, speech } = listen([0.002, 1000], [0.1, 600], [0.002, 3000]);
     expect(time).toBeGreaterThan(2400);
     expect(time).toBeLessThan(2650);
-    expect(speech!.from).toBeGreaterThan(650);
-    expect(speech!.from).toBeLessThan(750);
-    expect(speech!.to).toBeGreaterThan(1850);
+    expect(speech!.from).toBeGreaterThan(850);
+    expect(speech!.from).toBeLessThan(950);
+    expect(speech!.to).toBeGreaterThan(1650);
+    expect(speech!.to).toBeLessThan(1800);
     expect(speech!.endedAgo).toBeGreaterThanOrEqual(900);
   });
   it('waits through a pause between words', () => {

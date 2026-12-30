@@ -13,8 +13,10 @@ export type WorkerReply = { type: 'ready' } | { type: 'failed'; message: string 
 const MODEL = 'moonshine-tiny';
 /** The paper limits the output to 6 tokens per second of audio, which stops the model from repeating itself. */
 const TOKENS_PER_SECOND = 6;
-/** Moonshine invents words when it gets less than a second, so short answers are padded with silence. */
-const MIN_SAMPLES = SAMPLE_RATE * 1.2;
+/** Moonshine invents words when it gets less than a second, so short answers are padded with silence. More silence makes it miss them. */
+const MIN_SAMPLES = SAMPLE_RATE;
+/** Cut from the start for a second try when the model answers with nothing, which rescues some short words. */
+const RETRY_CUT_SAMPLES = SAMPLE_RATE * 0.1;
 
 // Everything is served with the game: nothing is requested from other sites while a child plays.
 env.allowRemoteModels = false;
@@ -33,13 +35,18 @@ transcriber
   })
   .catch((error: unknown) => reply({ type: 'failed', message: String(error) }));
 
+async function transcribe(samples: Float32Array): Promise<string> {
+  const audio = new Float32Array(Math.max(samples.length, MIN_SAMPLES));
+  audio.set(samples);
+  const max_new_tokens = Math.ceil((audio.length / SAMPLE_RATE) * TOKENS_PER_SECOND);
+  const { text } = (await (await transcriber)(audio, { max_new_tokens })) as { text: string };
+  return text.trim();
+}
+
 self.onmessage = async ({ data: { id, samples } }: MessageEvent<WorkerRequest>) => {
   try {
-    const audio = new Float32Array(Math.max(samples.length, MIN_SAMPLES));
-    audio.set(samples);
-    const max_new_tokens = Math.ceil((audio.length / SAMPLE_RATE) * TOKENS_PER_SECOND);
-    const { text } = (await (await transcriber)(audio, { max_new_tokens })) as { text: string };
-    reply({ type: 'text', id, text: text.trim() });
+    const text = (await transcribe(samples)) || (await transcribe(samples.subarray(RETRY_CUT_SAMPLES)));
+    reply({ type: 'text', id, text });
   } catch (error) {
     reply({ type: 'error', id, message: String(error) });
   }

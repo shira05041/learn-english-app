@@ -86,3 +86,4 @@ npm run test:e2e
 - `src/ui/cityMap.ts` ו-`src/scene/cityScene.ts`: מסך המפה והעיר התלת־ממדית.
 - `src/scene`, `src/ui`, `src/audio`, `src/storage`: תצוגה, ממשק, קול ושמירה מקומית.
 - `tests/e2e/fake-moonshine`: מודל דמה זעיר שתמיד "שומע" hello, לבדיקת מסלול המיקרופון בלי המודל האמיתי.
+- `tests/e2e/real-moonshine.spec.ts`: אותו מסלול עם המודל האמיתי והמילה Hello. מדולג כשהמודל לא הותקן ב-`npm run setup-speech`.
